@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simple Microblogging - React</title>
+  <style>
+    body {
+      background: #121212;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1, h3 {
+      color: #bb86fc;
+    }
+    select, textarea {
+      background: #1e1e1e;
+      color: #e0e0e0;
+      border: 1px solid #333;
+      border-radius: 6px;
+      font-size: 1rem;
+      padding: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+    textarea {
+      resize: vertical;
+    }
+    button {
+      background: #bb86fc;
+      color: #121212;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: #9b68f7;
+    }
+    .post {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 0 8px rgba(187, 134, 252, 0.3);
+    }
+    .post-author {
+      font-weight: 700;
+      color: #bb86fc;
+      margin-bottom: 6px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="root"></div>
+
+  <!-- React & Babel CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- React App Code -->
+  <script type="text/babel">
+
+    const USERS = ["alice", "bob", "charlie"];
+
+    function App() {
+      const [currentUser, setCurrentUser] = React.useState("alice");
+      const [followers, setFollowers] = React.useState({
+        alice: [],
+        bob: [],
+        charlie: []
+      });
+      const [posts, setPosts] = React.useState([]);
+
+      const handlePost = (text) => {
+        if (text.trim() === "") return;
+        setPosts([{ author: currentUser, content: text }, ...posts]);
+      };
+
+      const toggleFollow = (user) => {
+        setFollowers((prev) => {
+          const updated = [...prev[currentUser]];
+          const index = updated.indexOf(user);
+          if (index > -1) {
+            updated.splice(index, 1);
+          } else {
+            updated.push(user);
+          }
+          return { ...prev, [currentUser]: updated };
+        });
+      };
+
+      const visibleUsers = [currentUser, ...followers[currentUser]];
+      const visiblePosts = posts.filter((p) => visibleUsers.includes(p.author));
+
+      return (
+        <div>
+          <h1>Simple Microblogging App</h1>
+
+          <div>
+            <label>Select User:</label>
+            <select value={currentUser} onChange={(e) => setCurrentUser(e.target.value)}>
+              {USERS.map((user) => (
+                <option key={user} value={user}>{user}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <h3>Follow Users</h3>
+            {USERS.filter((u) => u !== currentUser).map((user) => (
+              <label key={user}>
+                <input
+                  type="checkbox"
+                  checked={followers[currentUser].includes(user)}
+                  onChange={() => toggleFollow(user)}
+                />
+                {user}
+              </label>
+            ))}
+          </div>
+
+          <div>
+            <h3>Write a Post</h3>
+            <PostBox onPost={handlePost} />
+          </div>
+
+          <div>
+            <h3>Feed</h3>
+            {visiblePosts.length ? (
+              visiblePosts.map((post, i) => (
+                <div key={i} className="post">
+                  <div className="post-author">{post.author}</div>
+                  <div>{post.content}</div>
+                </div>
+              ))
+            ) : (
+              <p>No posts to show.</p>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function PostBox({ onPost }) {
+      const [text, setText] = React.useState("");
+
+      const submit = () => {
+        onPost(text);
+        setText("");
+      };
+
+      return (
+        <>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="What's on your mind?"
+          />
+          <button onClick={submit}>Post</button>
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
